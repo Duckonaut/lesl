@@ -105,7 +105,7 @@ struct SDL3BindingManager : public BindingManagerInterface {
             auto& rt = *s.members[i].type.resolved_type;
             bindings.push_back(
                 Binding{
-                    .stage = PipelineStage::Vertex,
+                    .stage = context,
                     .type = BindType::Input,
                     .name = s.name.name.to_string() + "::" + s.members[i].name.name.c_str(),
                     .set = context == PipelineStage::Vertex ? vertex_input_binding
@@ -137,7 +137,7 @@ struct SDL3BindingManager : public BindingManagerInterface {
             auto& rt = *s.members[i].type.resolved_type;
             bindings.push_back(
                 Binding{
-                    .stage = PipelineStage::Vertex,
+                    .stage = context,
                     .type = BindType::Output,
                     .name = s.name.name.to_string() + "::" + s.members[i].name.name.c_str(),
                     .set = context == PipelineStage::Vertex ? vertex_output_binding
