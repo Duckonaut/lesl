@@ -257,6 +257,10 @@ struct Validator {
                 rt->get_underlying_primitive().primitive == TypeInfo::BuiltinPrimitive::Void) {
                 error_handler.error(ErrorType::VoidUsed, param.type.name.location);
             }
+
+            if (rt->is<TypeInfo::Struct>() || rt->is<TypeInfo::Array>()) {
+                error_handler.error(ErrorType::InvalidParameterType, param.type.name.location);
+            }
             add_variable(
                 param.name.name,
                 param.type.resolved_type.value(),
@@ -671,10 +675,73 @@ struct Validator {
                 return { left.type };
             case Expr::BinaryOp::Add:
             case Expr::BinaryOp::Sub:
+            case Expr::BinaryOp::AddAssign:
+            case Expr::BinaryOp::SubAssign: {
+                if (left_type.is<TypeInfo::Array>() || left_type.is<TypeInfo::Struct>() ||
+                    right_type.is<TypeInfo::Array>() || right_type.is<TypeInfo::Struct>()) {
+                    error_handler.error(
+                        ErrorType::InvalidCompositeArithmetic,
+                        binary.lhs->get_location()
+                    );
+                }
+
+                if (left_type.is<TypeInfo::Primitive>() && right_type.is<TypeInfo::Vector>()) {
+                    // disallow scalar-vector arithmetic (vector-scalar is allowed)
+                    error_handler.error(
+                        ErrorType::InvalidCompositeArithmetic,
+                        binary.lhs->get_location()
+                    );
+                }
+
+                if (left_type.is<TypeInfo::Matrix>() && right_type.is<TypeInfo::Matrix>()) {
+                    const TypeInfo::Matrix& lm = left_type.get<TypeInfo::Matrix>();
+                    const TypeInfo::Matrix& rm = right_type.get<TypeInfo::Matrix>();
+                    const TypeInfo::Vector& lv = lm.vector_element->get<TypeInfo::Vector>();
+                    const TypeInfo::Vector& rv = rm.vector_element->get<TypeInfo::Vector>();
+
+                    if (lm.columns != rm.columns || lv.size != rv.size || lv.element != rv.element) {
+                        error_handler.error(
+                            ErrorType::IncompatibleTypes,
+                            binary.lhs->get_location()
+                        );
+                    }
+                }
+                else if (left_type.is<TypeInfo::Matrix>() || right_type.is<TypeInfo::Matrix>()) {
+                    error_handler.error(
+                        ErrorType::IncompatibleTypes,
+                        binary.lhs->get_location()
+                    );
+                }
+
+                const TypeInfo::BuiltinPrimitive lp =
+                    left_type.get_underlying_primitive().primitive;
+                const TypeInfo::BuiltinPrimitive rp =
+                    right_type.get_underlying_primitive().primitive;
+
+                // only allow arithmetic for arithmetic-compatible primitives
+                if (!arithmetic_compatible(lp, rp)) {
+                    error_handler.error(
+                        ErrorType::IncompatibleTypes,
+                        binary.lhs->get_location()
+                    );
+                }
+
+                if (left_type.is<TypeInfo::Vector>() && right_type.is<TypeInfo::Vector>()) {
+                    // only allow vector arithmetic for vectors of the same size
+                    // and with arithmetic-compatible primitives
+                    if (left_type.get<TypeInfo::Vector>().size !=
+                        right_type.get<TypeInfo::Vector>().size) {
+                        error_handler.error(
+                            ErrorType::IncompatibleTypes,
+                            binary.lhs->get_location()
+                        );
+                    }
+                }
+
+                return { left.type };
+            }
             case Expr::BinaryOp::Div:
             case Expr::BinaryOp::Mod:
-            case Expr::BinaryOp::AddAssign:
-            case Expr::BinaryOp::SubAssign:
             case Expr::BinaryOp::DivAssign:
             case Expr::BinaryOp::ModAssign: {
                 if (left_type.is<TypeInfo::Array>() || left_type.is<TypeInfo::Matrix>() ||

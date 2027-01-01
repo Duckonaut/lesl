@@ -1525,6 +1525,40 @@ class CodeGenerator final {
                         }
                         break;
                     }
+                    case OpFamily::MatrixMatrix: {
+                        auto& mt = left->type->get<TypeInfo::Matrix>();
+                        auto& vt = mt.vector_element->get<TypeInfo::Vector>();
+                        uint32_t component_results[4] = { 0 };
+                        for (uint32_t i = 0; i < mt.columns; i++) {
+                            uint32_t lv = spv.CompositeExtractNew(
+                                mt.vector_element->id,
+                                left->load(spv),
+                                &i,
+                                1
+                            );
+                            uint32_t rv = spv.CompositeExtractNew(
+                                mt.vector_element->id,
+                                right->load(spv),
+                                &i,
+                                1
+                            );
+                            if (vt.element->get_underlying_primitive().primitive ==
+                                TypeInfo::BuiltinPrimitive::Float) {
+                                component_results[i] =
+                                    spv.FAddNew(mt.vector_element->id, lv, rv);
+                            } else {
+                                component_results[i] =
+                                    spv.IAddNew(mt.vector_element->id, lv, rv);
+                            }
+                        }
+
+                        res = spv.CompositeConstructNew(
+                            left->type->id,
+                            component_results,
+                            mt.columns
+                        );
+                        break;
+                    }
                     default:
                         assert(false);
                         break;
@@ -1563,6 +1597,40 @@ class CodeGenerator final {
                                 right->load(spv, left->type)
                             );
                         }
+                        break;
+                    }
+                    case OpFamily::MatrixMatrix: {
+                        auto& mt = left->type->get<TypeInfo::Matrix>();
+                        auto& vt = mt.vector_element->get<TypeInfo::Vector>();
+                        uint32_t component_results[4] = { 0 };
+                        for (uint32_t i = 0; i < mt.columns; i++) {
+                            uint32_t lv = spv.CompositeExtractNew(
+                                mt.vector_element->id,
+                                left->load(spv),
+                                &i,
+                                1
+                            );
+                            uint32_t rv = spv.CompositeExtractNew(
+                                mt.vector_element->id,
+                                right->load(spv),
+                                &i,
+                                1
+                            );
+                            if (vt.element->get_underlying_primitive().primitive ==
+                                TypeInfo::BuiltinPrimitive::Float) {
+                                component_results[i] =
+                                    spv.FSubNew(mt.vector_element->id, lv, rv);
+                            } else {
+                                component_results[i] =
+                                    spv.ISubNew(mt.vector_element->id, lv, rv);
+                            }
+                        }
+
+                        res = spv.CompositeConstructNew(
+                            left->type->id,
+                            component_results,
+                            mt.columns
+                        );
                         break;
                     }
                     default:
@@ -1941,6 +2009,40 @@ class CodeGenerator final {
                             right->load(spv, left->type)
                         );
                         break;
+                    case OpFamily::MatrixMatrix: {
+                        auto& mt = left->type->get<TypeInfo::Matrix>();
+                        auto& vt = mt.vector_element->get<TypeInfo::Vector>();
+                        uint32_t component_results[4] = { 0 };
+                        for (uint32_t i = 0; i < mt.columns; i++) {
+                            uint32_t lv = spv.CompositeExtractNew(
+                                mt.vector_element->id,
+                                left->load(spv),
+                                &i,
+                                1
+                            );
+                            uint32_t rv = spv.CompositeExtractNew(
+                                mt.vector_element->id,
+                                right->load(spv),
+                                &i,
+                                1
+                            );
+                            if (vt.element->get_underlying_primitive().primitive ==
+                                TypeInfo::BuiltinPrimitive::Float) {
+                                component_results[i] =
+                                    spv.FAddNew(mt.vector_element->id, lv, rv);
+                            } else {
+                                component_results[i] =
+                                    spv.IAddNew(mt.vector_element->id, lv, rv);
+                            }
+                        }
+
+                        add_res = spv.CompositeConstructNew(
+                            left->type->id,
+                            component_results,
+                            mt.columns
+                        );
+                        break;
+                    }
                     default:
                         assert(false);
                         break;
@@ -1969,6 +2071,40 @@ class CodeGenerator final {
                             right->load(spv, left->type)
                         );
                         break;
+                    case OpFamily::MatrixMatrix: {
+                        auto& mt = left->type->get<TypeInfo::Matrix>();
+                        auto& vt = mt.vector_element->get<TypeInfo::Vector>();
+                        uint32_t component_results[4] = { 0 };
+                        for (uint32_t i = 0; i < mt.columns; i++) {
+                            uint32_t lv = spv.CompositeExtractNew(
+                                mt.vector_element->id,
+                                left->load(spv),
+                                &i,
+                                1
+                            );
+                            uint32_t rv = spv.CompositeExtractNew(
+                                mt.vector_element->id,
+                                right->load(spv),
+                                &i,
+                                1
+                            );
+                            if (vt.element->get_underlying_primitive().primitive ==
+                                TypeInfo::BuiltinPrimitive::Float) {
+                                component_results[i] =
+                                    spv.FSubNew(mt.vector_element->id, lv, rv);
+                            } else {
+                                component_results[i] =
+                                    spv.ISubNew(mt.vector_element->id, lv, rv);
+                            }
+                        }
+
+                        sub_res = spv.CompositeConstructNew(
+                            left->type->id,
+                            component_results,
+                            mt.columns
+                        );
+                        break;
+                    }
                     default:
                         assert(false);
                         break;
@@ -2287,8 +2423,8 @@ class CodeGenerator final {
             const Decl::Function& fun = fun_decl.value()->get<Decl::Function>();
             for (size_t i = 0; i < fun.params.size(); i++) {
                 const auto& arg = c.args[i];
-                const auto& target = fun.params[i].type.resolved_type;
-                auto arg_result = generate_expression(*arg, &**target);
+                const auto& target = *fun.params[i].type.resolved_type;
+                auto arg_result = generate_expression(*arg, &*target);
                 ops.push_back(arg_result->load(spv, target));
             }
             uint32_t res = spv.get_id();
@@ -2391,7 +2527,7 @@ class CodeGenerator final {
                     uint32_t constant_id = get_constant_int(i);
 
                     spv.AccessChain(
-                        s.members[i].type->get_pointer_type(*base_variable.storage_class),
+                        s.members[i].type->get_pointer_type(base->get_storage_class()),
                         ptr_res,
                         base_variable.id,
                         &constant_id,
@@ -2418,7 +2554,7 @@ class CodeGenerator final {
 
                     if (base_variable.storage_class) {
                         spv.AccessChain(
-                            v.element->get_pointer_type(*base_variable.storage_class),
+                            v.element->get_pointer_type(base->get_storage_class()),
                             ptr_res,
                             base_variable.id,
                             &constant_id,

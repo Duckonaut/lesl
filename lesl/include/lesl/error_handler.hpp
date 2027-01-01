@@ -50,6 +50,7 @@ enum class ErrorType {
     InvalidArrayIndex,
     InvalidVectorIndex,
     InvalidArrayAccess,
+    InvalidParameterType,
 
     BadCallArgumentCount,
     BadCallArgument,
@@ -214,6 +215,9 @@ struct Error {
                 break;
             case ErrorType::InvalidArrayAccess:
                 out << "This expression cannot be accessed as an array";
+                break;
+            case ErrorType::InvalidParameterType:
+                out << "Complex types cannot be used as function parameters";
                 break;
             case ErrorType::BadCallArgumentCount:
                 out << "Function parameter count does not match call argument count";

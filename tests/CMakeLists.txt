@@ -37,3 +37,7 @@ target_sources(test-captures-basic PRIVATE captures/basic.cpp)
 define_test(basic compilation)
 target_sources(test-compilation-basic PRIVATE compilation/basic.cpp)
 target_link_libraries(test-compilation-basic PRIVATE "SPIRV-Tools-static")
+
+define_test(arithmetic compilation)
+target_sources(test-compilation-arithmetic PRIVATE compilation/arithmetic.cpp)
+target_link_libraries(test-compilation-arithmetic PRIVATE "SPIRV-Tools-static")
