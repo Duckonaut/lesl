@@ -258,7 +258,7 @@ struct Validator {
                 error_handler.error(ErrorType::VoidUsed, param.type.name.location);
             }
 
-            if (rt->is<TypeInfo::Struct>() || rt->is<TypeInfo::Array>()) {
+            if (!in_entry_point && (rt->is<TypeInfo::Struct>() || rt->is<TypeInfo::Array>())) {
                 error_handler.error(ErrorType::InvalidParameterType, param.type.name.location);
             }
             add_variable(
